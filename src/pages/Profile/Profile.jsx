@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '../../config/apiClient'
+import apiBaseUrl from '../../config/apiConfig'
 import NavBar from '../NavBar/NavBar.jsx'
 import './Profile.css'
 
@@ -70,7 +71,21 @@ function Profile() {
     }
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const refreshToken = user.refreshToken
+
+    if (refreshToken) {
+      try {
+        await fetch(`${apiBaseUrl}/api/auth/logout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken })
+        })
+      } catch {
+        // Si el servidor no responde, cerramos sesión igual
+      }
+    }
+
     localStorage.removeItem('user')
     navigate('/')
   }
