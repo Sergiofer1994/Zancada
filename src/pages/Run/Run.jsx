@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import RouteMap from '../RouteMap/RouteMap.jsx'
 import './Run.css'
@@ -19,6 +19,7 @@ function Run() {
   const [distance, setDistance] = useState(0)
   const [gpsStatus, setGpsStatus] = useState('searching')
   const [gpsError, setGpsError] = useState('')
+  const wakeLockRef = useRef(null)
   const navigate = useNavigate()
   const location = useLocation()
   const sport = location.state?.sport || 'RUNNING'
@@ -35,6 +36,37 @@ function Run() {
 
     return () => clearInterval(interval)
   }, [isRunning])
+
+  useEffect(() => {
+    const requestWakeLock = async () => {
+      if (!('wakeLock' in navigator)) {
+        return
+      }
+
+      try {
+        wakeLockRef.current = await navigator.wakeLock.request('screen')
+      } catch {
+        wakeLockRef.current = null
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock()
+      }
+    }
+
+    requestWakeLock()
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release()
+        wakeLockRef.current = null
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (!navigator.geolocation) {
